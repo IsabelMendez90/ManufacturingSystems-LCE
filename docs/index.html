@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LCE-I5S Evidence Explorer</title>
+<style>
+:root{
+  --ink:#1d2228; --muted:#5d6670; --line:#d9dde2; --soft:#f4f5f7; --paper:#ffffff;
+  --accent:#1f5f8b; --pass:#2e7d4f; --fail:#b23b3b; --na:#8a8f96; --warn:#a86b00;
+  --A:#7a7f87; --B:#8c6d3f; --C:#3f7a8c; --D:#1f5f8b;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--soft);font-size:14px;line-height:1.5}
+header{background:var(--paper);border-bottom:1px solid var(--line);padding:18px 28px 0}
+header h1{margin:0;font-size:19px;font-weight:650;letter-spacing:-.01em}
+header p{margin:4px 0 12px;color:var(--muted);max-width:980px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:10px 14px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+main{padding:22px 28px 60px;max-width:1500px}
+section{display:none} section.on{display:block}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:650}
+.card h3{font-size:13px;margin:14px 0 6px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.boundary{border-left:3px solid var(--warn);background:#fffaf0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--muted);background:var(--soft)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:12px;word-break:break-all}
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11.5px;font-weight:600;color:#fff;white-space:nowrap}
+.b-pass{background:var(--pass)} .b-fail{background:var(--fail)} .b-na{background:var(--na)} .b-warn{background:var(--warn)}
+.cond{display:inline-block;width:22px;text-align:center;border-radius:4px;color:#fff;font-weight:700;font-size:12px}
+.cA{background:var(--A)} .cB{background:var(--B)} .cC{background:var(--C)} .cD{background:var(--D)}
+.row{display:flex;gap:16px;align-items:flex-start}
+.col{flex:1;min-width:0}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+select,input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.list{max-height:72vh;overflow:auto;border:1px solid var(--line);border-radius:6px;background:#fff;width:260px;flex:none}
+.list div{padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;gap:6px}
+.list div:hover{background:var(--soft)} .list div.on{background:#e8f0f6}
+.tabs{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;padding:5px 10px;border-radius:4px;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.plan{white-space:pre-wrap;font-size:13px;line-height:1.55;max-height:68vh;overflow:auto;padding:12px;background:#fbfbfc;border:1px solid var(--line);border-radius:4px}
+.plan b.sec{display:block;margin-top:10px;color:var(--accent)}
+.origin{font-size:12px;color:var(--muted);margin:0 0 8px}
+.origin .tag{display:inline-block;padding:1px 6px;border-radius:3px;font-weight:600;font-size:11px;margin-right:4px}
+.t-native{background:#e6f0e9;color:#245a37} .t-ctrl{background:#e8eef6;color:#1f4d73} .t-doc{background:#f6efe2;color:#7a5200}
+.cmp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.cmp .plan{max-height:64vh;font-size:12px}
+.kv{display:grid;grid-template-columns:180px 1fr;gap:4px 12px;font-size:13px}
+.kv div:nth-child(odd){color:var(--muted)}
+#viewer{height:560px;background:linear-gradient(#f7f8fa,#e9ecf0);border:1px solid var(--line);border-radius:6px;position:relative}
+#viewer .hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted)}
+#pick{min-height:120px}
+.legend span{display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:12.5px}
+.legend i{width:12px;height:12px;border-radius:2px;display:inline-block}
+.bomtable{max-height:420px;overflow:auto}
+tr.hl td{background:#fff3c4}
+small.muted,.muted{color:var(--muted)}
+.dsbar{margin:0 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.dsbar select{font-weight:600}
+footer{color:var(--muted);font-size:12px;padding:0 28px 30px}
+@media (max-width:1100px){.cmp{grid-template-columns:1fr 1fr}.row{flex-direction:column}.list{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>LCE-I5S Manufacturing-System Planning · Evidence Explorer</h1>
+  <p>Read-only access to two frozen generation runs, each with 60 attempts (4 workflows × 3 typologies × 5 repetitions): the v1.0 definitive experiment and the separate micro-machine out-of-sample case. Nothing on this page generates new evidence.</p>
+  <div class="dsbar"><label>Dataset <select id="ds"><option value="v1">v1.0 definitive experiment (stipulated precision-component scenario)</option><option value="mm">Micro-machine out-of-sample case (controller v1.0.1)</option></select></label> <span class="muted" id="dsNote"></span></div>
+  <nav id="nav">
+    <button data-s="overview" class="on">Overview</button>
+    <button data-s="runs">Plan records</button>
+    <button data-s="compare">Compare workflows</button>
+    <button data-s="mm">Micro-machine case</button>
+    <button data-s="feedback">Participant feedback</button>
+  </nav>
+</header>
+<main>
+
+<section id="overview" class="on">
+  <div class="card boundary"><h2>Evidence boundary</h2><p id="boundary"></p></div>
+  <div class="row">
+    <div class="card col"><h2>Frozen run identity</h2><div class="kv" id="meta"></div></div>
+    <div class="card col">
+      <h2>Workflows</h2>
+      <table><tr><th></th><th>Definition</th></tr>
+      <tr><td><span class="cond cA">A</span></td><td>Direct generation, no required format.</td></tr>
+      <tr><td><span class="cond cB">B</span></td><td>A plus the required four-section format.</td></tr>
+      <tr><td><span class="cond cC">C</span></td><td>B plus fixed domain sources from the frozen knowledge base.</td></tr>
+      <tr><td><span class="cond cD">D</span></td><td>Same initial messages as C, then the two-step structured controller. Selected source identifiers are expanded by the renderer (disclosed controller assistance). Up to three native calls.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="card"><h2>Completion and heuristic guards</h2><p class="muted">Counts per 15 attempts. Guards are lexical and structural checks, not semantic engineering assessment. Structure is not applicable to A.</p><div id="guardTable"></div></div>
+  <div class="card"><h2>Case-data uptake (final text)</h2><p class="muted">Plans per 15 that mention case-specific content. For D the rendered plan heading is controller text and is removed before matching. Lexical presence only; it does not show that the content is handled correctly.</p><div id="uptakeTable"></div><p class="muted" id="targetsLine" style="margin-top:8px"></p></div>
+  <div class="card"><h2>Content stability within cells (final text, mean pairwise Jaccard)</h2><p class="muted">Descriptive overlap between repetitions. High overlap induced by the controller is not evidence of correct reasoning.</p><div id="stabTable"></div></div>
+</section>
+
+<section id="runs">
+  <div class="filters">
+    <label>Workflow <select id="fCond"><option value="">All</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+    <label>Typology <select id="fTyp"><option value="">All</option><option>PT</option><option>TT</option><option>FD</option></select></label>
+    <label>Status <select id="fStat"><option value="">All</option><option>complete</option><option>incomplete</option></select></label>
+    <input type="text" id="fText" placeholder="Search text in plans">
+    <span class="muted" id="fCount"></span>
+  </div>
+  <div class="row">
+    <div class="list" id="runList"></div>
+    <div class="col card" id="runDetail"><p class="muted">Select a record.</p></div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="filters">
+    <label>Typology <select id="cTyp"><option>PT</option><option>TT</option><option>FD</option></select></label>
+    <label>Repetition <select id="cRep"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+    <span class="muted">Same typology, same requested seed, four workflows side by side. Badges follow the order Structure, LCE stages, I5S cues, Typology cues, Human governance.</span>
+  </div>
+  <div class="cmp" id="cmp"></div>
+</section>
+
+<section id="mm">
+  <div class="card boundary"><h2>Case status</h2>
+    <p>The micro-machine (modular X/Y/Z platform, food-printer tool head shown) is <b>not part of the v1.0 definitive experiment</b>. <span id="bomStatus"></span> Its summary was the case input for the separate micro-machine run (controller v1.0.1); select it under Dataset to inspect those 60 records.</p></div>
+  <div class="row">
+    <div class="col">
+      <div id="viewer"><span class="hint">Drag to rotate · scroll to zoom · click a part</span></div>
+      <div class="legend" style="margin-top:8px" id="legend"></div>
+    </div>
+    <div class="col">
+      <div class="card" id="pick"><h2>Selected part</h2><p class="muted">Click a part in the model or a row in the table.</p></div>
+      <div class="card"><h2>Typology split derived from make/buy</h2><p class="muted">Purchased modules feed Product Transfer decisions (supplier, specification, assembly verification). Fabricated parts feed Technology Transfer decisions (process selection, qualification). The assembly of complete units feeds Facility Design.</p><div id="mmSplit"></div></div>
+    </div>
+  </div>
+  <div class="card"><h2 id="bomTitle">Bill of materials</h2>
+    <div class="filters"><input type="text" id="bomFilter" placeholder="Filter rows"></div>
+    <div class="bomtable" id="bom"></div></div>
+</section>
+
+<section id="feedback">
+  <div class="card"><h2>From participant feedback to interface changes</h2>
+  <p class="muted">Survey v2 (Google Forms, n = 15 practitioners and academics). Each theme cites the exact source items as participant-item codes. The survey measured anticipated contribution, not observed use. Status is updated only when a change exists in a released version.</p>
+  <div id="trace"></div></div>
+</section>
+
+</main>
+<footer>Data files are listed with SHA-256 hashes in <span class="mono">data/manifest.json</span>. Each plan record shows the hash of its frozen source file.</footer>
+
+<script type="importmap">
+{"imports":{"three":"./vendor/three/build/three.module.js",
+"three/addons/":"./vendor/three/examples/jsm/"}}
+</script>
+<script type="module">
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const GUARDS = [["required_structure","Structure"],["lce_stage_mentions","LCE stages"],["i5s_cue_coverage","I5S cues"],["typology_action_consistency","Typology cues"],["human_governance","Human governance"]];
+const badge = (v, na) => na ? '<span class="badge b-na">n/a</span>' : v ? '<span class="badge b-pass">pass</span>' : '<span class="badge b-fail">fail</span>';
+const cond = c => `<span class="cond c${c}">${c}</span>`;
+
+const [summaryAll, bom, trace] = await Promise.all(
+  ["summary","micromachine_bom","feedback_traceability"].map(n => fetch(`data/${n}.json`).then(r => r.json())));
+const RUNS = {};
+let runs = [], summary;
+async function setDataset(name) {
+  RUNS[name] ||= await fetch(`data/runs_${name}.json`).then(r => r.json());
+  runs = RUNS[name]; summary = summaryAll.datasets[name];
+  $("#dsNote").textContent = name === "v1" ? "Primary evidence reported in the manuscript." : "Separate versioned case. Never pooled with v1.0.";
+  current = null; drawOverview(); drawList(); drawCompare();
+  $("#runDetail").innerHTML = '<p class="muted">Select a record.</p>';
+}
+$("#ds").onchange = () => setDataset($("#ds").value);
+
+/* navigation */
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === b.dataset.s));
+  if (b.dataset.s === "mm") initViewer();
+});
+
+/* overview */
+function drawOverview() {
+const m = summary.meta;
+$("#boundary").textContent = m.boundary + " Scenario: " + m.scenario + ".";
+$("#meta").innerHTML = [["Experiment",m.experiment],["Model",m.model],["Attempts",m.attempted],["Native calls",m.native_calls],
+  ["Frozen at",m.frozen_at],["Completed at",m.completed_at],["Protocol ID",`<span class="mono">${m.protocol_id}</span>`],["Freeze ID",`<span class="mono">${m.freeze_id}</span>`]]
+  .map(([k,v]) => `<div>${k}</div><div>${typeof v==="string"&&v.startsWith("<")?v:esc(v)}</div>`).join("");
+
+const byCond = c => runs.filter(r => r.condition === c);
+let gt = `<table><tr><th>Workflow</th><th class="num">Complete</th>${GUARDS.map(g=>`<th class="num">${g[1]}</th>`).join("")}<th class="num">All applicable</th></tr>`;
+for (const c of "ABCD") {
+  const rs = byCond(c);
+  const n = k => rs.filter(r => r.checks[k]?.passed).length;
+  const all = rs.filter(r => GUARDS.every(([k]) => (c==="A"&&k==="required_structure") || r.checks[k]?.passed)).length;
+  gt += `<tr><td>${cond(c)}</td><td class="num">${rs.filter(r=>r.status==="complete").length}/15</td>${GUARDS.map(([k])=>`<td class="num">${c==="A"&&k==="required_structure"?"n/a":n(k)+"/15"}</td>`).join("")}<td class="num">${all}/15</td></tr>`;
+}
+$("#guardTable").innerHTML = gt + "</table>";
+let st = `<table><tr><th>Workflow</th><th>Typology</th><th class="num">Topics</th><th class="num">Recommendations</th><th class="num">Deliverables</th></tr>`;
+for (const c of "ABCD") for (const t of ["PT","TT","FD"]) {
+  const s = summary.stability[`${c}|${t}`] || {};
+  st += `<tr><td>${cond(c)}</td><td>${t}</td><td class="num">${s.topics_jaccard ?? "–"}</td><td class="num">${s.recommendations_jaccard ?? "–"}</td><td class="num">${s.deliverables_jaccard ?? "–"}</td></tr>`;
+}
+$("#stabTable").innerHTML = st + "</table>";
+const U = summary.uptake, keys = Object.keys(U.A);
+$("#uptakeTable").innerHTML = `<table><tr><th>Workflow</th>${keys.map(k=>`<th class="num">${k}</th>`).join("")}</tr>${[..."ABCD"].map(c=>`<tr><td>${cond(c)}</td>${keys.map(k=>`<td class="num">${U[c][k]}/15</td>`).join("")}</tr>`).join("")}</table>`;
+const T = summary.d_targets; $("#targetsLine").textContent = "D proposed I5S targets across 75 dimension choices: " + Object.keys(T).sort().map(k => `level ${k}: ${T[k]}`).join(", ") + ". Current levels stipulated at 1.";
+}
+
+/* plan rendering */
+const renderPlan = t => esc(t).replace(/^\[(.+?)\]\s*$/gm, '<b class="sec">[$1]</b>');
+
+/* run list */
+let current = null, dtab = "final";
+function filtered() {
+  const c = $("#fCond").value, t = $("#fTyp").value, s = $("#fStat").value, q = $("#fText").value.toLowerCase();
+  return runs.filter(r => (!c||r.condition===c)&&(!t||r.typology===t)&&(!s||r.status===s)&&(!q||r.final_response.toLowerCase().includes(q)));
+}
+function drawList() {
+  const rs = filtered();
+  $("#fCount").textContent = `${rs.length} records`;
+  $("#runList").innerHTML = rs.map(r => `<div data-id="${r.run_id}" class="${current===r.run_id?"on":""}"><span>${cond(r.condition)} ${r.typology} · rep ${r.repetition}</span>${r.status==="complete"?"":'<span class="badge b-warn">incomplete</span>'}</div>`).join("");
+  $("#runList").querySelectorAll("div").forEach(d => d.onclick = () => { current = d.dataset.id; drawList(); drawDetail(); });
+}
+["#fCond","#fTyp","#fStat"].forEach(s => $(s).onchange = drawList); $("#fText").oninput = drawList;
+
+function drawDetail() {
+  const r = runs.find(x => x.run_id === current); if (!r) return;
+  const tabs = [["final","Final plan"],["native","Native model output"],...(r.condition==="D"?[["select","Native selections and targets"]]:[]),["guards","Guards"],["prov","Calls and provenance"]];
+  let body = "";
+  if (dtab === "final") {
+    const o = r.condition === "D"
+      ? '<p class="origin"><span class="tag t-ctrl">controller-rendered</span>Final text expands the model\'s native source selections with fixed knowledge-base references. Free explanations and maturity targets are native model output; see the other tabs.</p>'
+      : '<p class="origin"><span class="tag t-native">native</span>Final text is the model response without controller expansion.</p>';
+    body = o + `<div class="plan">${renderPlan(r.final_response) || '<span class="muted">No final text available.</span>'}</div>`;
+  } else if (dtab === "native") {
+    body = '<p class="origin"><span class="tag t-native">native</span>Initial model response before any controller step.</p>' + `<div class="plan">${renderPlan(r.native_initial)}</div>`
+      + (r.native_structured ? `<h3>Last native structured response (JSON)</h3><div class="plan mono">${esc(r.native_structured)}</div>` : "");
+  } else if (dtab === "select") {
+    body = `<h3>Native package selections</h3><table><tr><th>Package</th><th>Choice</th><th>Native reason</th></tr>${r.native_choices.map(c=>`<tr><td>${esc(c.package)}</td><td class="num">${esc(c.choice_id)}</td><td>${esc(c.native_reason)}</td></tr>`).join("")}</table>
+      <h3>Proposed I5S targets</h3><p class="origin"><span class="tag t-doc">stipulated</span>Current levels were stipulated, not observed. Targets are native proposals; achieved maturity is never verified here.</p>
+      <table><tr><th>Dimension</th><th class="num">Stipulated current</th><th class="num">Proposed target</th><th>Native reason</th><th>Verified</th></tr>${r.proposed_targets.map(t=>`<tr><td>${esc(t.dimension)}</td><td class="num">${esc(t.stipulated_current)}</td><td class="num">${esc(t.proposed_target)}</td><td>${esc(t.native_reason)}</td><td>${t.achieved_maturity_verified==="True"?"yes":"no"}</td></tr>`).join("")}</table>`;
+  } else if (dtab === "guards") {
+    body = `<table><tr><th>Guard</th><th>Result</th><th>Findings</th></tr>${GUARDS.map(([k,l]) => { const g=r.checks[k]||{}; const na=r.condition==="A"&&k==="required_structure";
+      return `<tr><td>${l}</td><td>${badge(g.passed,na)}</td><td>${esc([...(g.findings||[]),...(g.violations||[])].map(x=>typeof x==="string"?x:JSON.stringify(x)).join("; "))}</td></tr>`;}).join("")}</table>`
+      + (Object.keys(r.technical_screens).length ? `<h3>Technical field screens (required fields and limited heuristics)</h3><table>${Object.entries(r.technical_screens).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${badge(v)}</td></tr>`).join("")}</table>` : "")
+      + '<p class="muted" style="margin-top:10px">Heuristic, not semantic engineering validation.</p>';
+  } else {
+    body = `<div class="kv"><div>Run ID</div><div class="mono">${r.run_id}</div><div>Status</div><div>${esc(r.status)}</div><div>Tokens in / out</div><div>${r.input_tokens} / ${r.output_tokens}</div><div>Latency</div><div>${r.latency_s} s</div><div>Source file</div><div class="mono">${esc(r.source_file)}</div><div>Source SHA-256</div><div class="mono">${r.source_sha256}</div><div>Transformations</div><div class="mono">${esc(JSON.stringify(r.transformations))}</div></div>
+      <h3>Native calls</h3><table><tr><th>Label</th><th>Finish</th><th>Model</th><th class="num">Latency (s)</th></tr>${r.calls.map(c=>`<tr><td>${esc(c.label)}</td><td>${c.finish_reason==="stop"?esc(c.finish_reason):`<span class="badge b-warn">${esc(c.finish_reason)}</span>`}</td><td class="mono">${esc(c.model)}</td><td class="num">${c.latency_s}</td></tr>`).join("")}</table>`;
+  }
+  $("#runDetail").innerHTML = `<h2>${cond(r.condition)} ${r.typology} · repetition ${r.repetition} <span class="muted mono" style="font-weight:400">${r.run_id}</span></h2>
+    <div class="tabs">${tabs.map(([k,l])=>`<button data-t="${k}" class="${dtab===k?"on":""}">${l}</button>`).join("")}</div>${body}`;
+  $("#runDetail").querySelectorAll(".tabs button").forEach(b => b.onclick = () => { dtab = b.dataset.t; drawDetail(); });
+}
+
+/* compare */
+function drawCompare() {
+  const t = $("#cTyp").value, rep = +$("#cRep").value;
+  $("#cmp").innerHTML = [..."ABCD"].map(c => { const r = runs.find(x => x.condition===c && x.typology===t && x.repetition===rep);
+    const g = GUARDS.map(([k,l]) => `<span title="${l}">${badge(r.checks[k]?.passed, c==="A"&&k==="required_structure")}</span>`).join(" ");
+    return `<div class="card" style="padding:10px"><h2>${cond(c)} <span class="mono muted" style="font-weight:400">${r.run_id}</span></h2><div style="margin-bottom:6px">${g}</div><div class="muted" style="font-size:12px;margin-bottom:6px">${r.status} · ${r.final_response.length.toLocaleString()} characters · ${r.calls.length} call(s)</div><div class="plan">${renderPlan(r.final_response)}</div></div>`; }).join("");
+}
+$("#cTyp").onchange = $("#cRep").onchange = drawCompare;
+
+/* feedback */
+$("#trace").innerHTML = `<table><tr><th>ID</th><th>Theme</th><th class="num">Participants</th><th>Interface change</th><th>Source items</th><th>Status</th></tr>${trace.map(t=>`<tr><td>${t.theme_id}</td><td>${esc(t.theme)}</td><td class="num">${t.n_participants}</td><td>${esc(t.design_change)}</td><td class="mono">${esc(t.source_items)}</td><td>${esc(t.status)}</td></tr>`).join("")}</table>`;
+
+/* micro-machine: BOM */
+const norm = s => String(s).toLowerCase().replace(/stp_?predeterminado/g,"").replace(/[^a-z0-9]/g,"");
+const rowsB = bom.rows;
+const COLORS = { buy:0x1f5f8b, make:0xc26a2b, other:0x9aa1a9 };
+const V = (r,k) => (r["verified_"+k] || r["proposed_"+k] || "");
+const kind = r => /^Comprado/.test(V(r,"make_buy")) ? (/corte/.test(V(r,"make_buy")) ? "buycut" : "buy") : /Fabricado/.test(V(r,"make_buy")) ? "make" : "other";
+const confirmed = bom.status === "author_confirmed";
+$("#bomStatus").innerHTML = confirmed ? `The bill of materials was derived from the STEP assembly (names, envelopes, volumes), then <b>confirmed by the authors</b>, with <b>${bom.open_items} open item(s)</b> kept as declared missing inputs. No critical tolerance is documented.` : "The bill of materials below is a heuristic pre-fill derived from the STEP assembly and remains <b>unverified</b>.";
+$("#bomTitle").textContent = confirmed ? "Bill of materials (author-confirmed; open items flagged)" : "Bill of materials (unverified pre-fill)";
+const colorOf = r => ({buy:COLORS.buy, buycut:0x4f8fb8, make:COLORS.make, other:COLORS.other})[kind(r)];
+$("#legend").innerHTML = '<span><i style="background:#1f5f8b"></i>Purchased module (PT)</span><span><i style="background:#4f8fb8"></i>Purchased stock, cut to length (PT + TT)</span><span><i style="background:#c26a2b"></i>Fabricated part (TT)</span>';
+const split = {}; for (const r of rowsB) { const k = kind(r); split[k] = (split[k]||{u:0,q:0}); split[k].u++; split[k].q += +r.qty; }
+const lbl = {buy:"Purchased module", buycut:"Purchased stock, cut to length", make:"Fabricated", other:"Unclassified"};
+$("#mmSplit").innerHTML = `<table><tr><th>Class</th><th class="num">Unique parts</th><th class="num">Instances</th></tr>${Object.entries(split).map(([k,v])=>`<tr><td>${lbl[k]}</td><td class="num">${v.u}</td><td class="num">${v.q}</td></tr>`).join("")}</table>`;
+let selKey = null;
+function drawBom() {
+  const q = $("#bomFilter").value.toLowerCase();
+  const cols = confirmed ? [["step_name","STEP name"],["qty","Qty"],["module","Module"],["verified_name","Name"],["verified_material","Material"],["verified_make_buy","Make / buy"],["verified_process","Process"],["notes","Open item"]] : [["step_name","STEP name"],["qty","Qty"],["module","Module"],["proposed_name","Proposed name"],["proposed_material","Material (proposed)"],["proposed_make_buy","Make / buy (proposed)"],["proposed_process","Process (proposed)"],["confidence","Confidence"]];
+  $("#bom").innerHTML = `<table><tr>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr>${rowsB.filter(r=>!q||Object.values(r).join(" ").toLowerCase().includes(q)).map(r=>`<tr data-k="${norm(r.step_name)}" class="${selKey===norm(r.step_name)?"hl":""}">${cols.map(([k])=>`<td class="${k==="qty"?"num":""}">${esc(r[k])}</td>`).join("")}</tr>`).join("")}</table>`;
+  $("#bom").querySelectorAll("tr[data-k]").forEach(tr => tr.onclick = () => select(tr.dataset.k));
+}
+$("#bomFilter").oninput = drawBom; drawBom();
+function showPart(k) {
+  const r = rowsB.find(x => norm(x.step_name) === k);
+  $("#pick").innerHTML = r ? `<h2>${esc(V(r,"name") || r.step_name)}</h2><div class="kv">
+    <div>STEP name</div><div class="mono">${esc(r.step_name)}</div><div>Quantity</div><div>${r.qty}</div><div>Module</div><div>${esc(r.module)}</div>
+    <div>Envelope (mm)</div><div>${r.bbox_L_mm} × ${r.bbox_W_mm} × ${r.bbox_H_mm}</div><div>Volume</div><div>${r.volume_cm3} cm³</div>
+    <div>Material</div><div>${esc(V(r,"material")) || '<span class="badge b-warn">open</span>'}</div>
+    <div>Make / buy</div><div>${esc(V(r,"make_buy"))}</div><div>Process</div><div>${esc(V(r,"process"))}</div><div>Critical tolerance</div><div>${esc(r.critical_tolerance || "—")}</div>
+    <div>Status</div><div>${r.notes ? `<span class="badge b-warn">open</span> ${esc(r.notes)}` : r.verified_by ? `<span class="origin"><span class="tag t-doc">author-confirmed</span></span>` : "not yet verified"}</div>
+    <div>Proposal confidence</div><div class="muted">${esc(r.confidence)}</div></div>`
+    : `<h2>Selected part</h2><p class="muted">No BOM row matched this mesh.</p>`;
+}
+
+/* micro-machine: 3D */
+let viewerReady = false, meshesByKey = {}, highlight;
+async function initViewer() {
+  if (viewerReady) return; viewerReady = true;
+  const THREE = await import("three");
+  const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+  const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+  const el = $("#viewer");
+  const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+  renderer.setPixelRatio(devicePixelRatio); renderer.setSize(el.clientWidth, el.clientHeight); el.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, el.clientWidth/el.clientHeight, 0.01, 50);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.6));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(2,3,2); scene.add(dl);
+  const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+  const gltf = await new GLTFLoader().loadAsync("assets/micromachine.glb");
+  const root = gltf.scene; root.rotation.x = -Math.PI / 2; scene.add(root); root.updateMatrixWorld(true);
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    let p = o, key = null;
+    while (p) { const nm = p.userData?.name || p.name; const k = norm(nm); if (rowsB.some(r => norm(r.step_name) === k)) { key = k; break; } p = p.parent; }
+    const r = rowsB.find(x => norm(x.step_name) === key);
+    o.material = new THREE.MeshStandardMaterial({ color: r ? colorOf(r) : COLORS.other, metalness:.15, roughness:.6 });
+    o.userData.key = key; (meshesByKey[key] ||= []).push(o);
+  });
+  const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
+  controls.target.copy(c); camera.position.copy(c).add(new THREE.Vector3(size*.75, size*.45, size*.75)); controls.update();
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  renderer.domElement.addEventListener("click", e => {
+    const b = renderer.domElement.getBoundingClientRect();
+    mouse.set(((e.clientX-b.left)/b.width)*2-1, -((e.clientY-b.top)/b.height)*2+1);
+    ray.setFromCamera(mouse, camera);
+    const hit = ray.intersectObjects(root.children, true)[0];
+    if (hit?.object.userData.key) select(hit.object.userData.key);
+  });
+  highlight = k => { for (const [kk, ms] of Object.entries(meshesByKey)) ms.forEach(m => m.material.emissive?.setHex(kk===k ? 0x6b5800 : 0x000000)); };
+  addEventListener("resize", () => { camera.aspect = el.clientWidth/el.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(el.clientWidth, el.clientHeight); });
+  (function loop(){ requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+}
+await setDataset("v1");
+function select(k) { selKey = k; showPart(k); drawBom(); highlight?.(k);
+  $("#bom").querySelector("tr.hl")?.scrollIntoView({block:"nearest"}); }
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "sha256": "2b2f485b66297fe670416293a9dda5f9df1561fd426ac878957e7384e3996585",
+  "origin": "original/knowledge_base/manufacturing_knowledge_base.json",
+  "generation_conditions": [
+    "C",
+    "D"
+  ],
+  "content_modified": false
+}

@@ -1,0 +1,44 @@
+{
+  "protocol_version": "live-openrouter",
+  "backend": "openrouter",
+  "model": "google/gemma-4-31b-it:free",
+  "temperature": 0.2,
+  "top_p": 1.0,
+  "max_tokens": 2000,
+  "request_timeout_seconds": 1800,
+  "repetitions": 5,
+  "prompt_character_limit": 13800,
+  "max_refinements": 2,
+  "refinement_mode": "structured_source_identifiers",
+  "seed_policy": "per_repetition",
+  "seed_base": 42000,
+  "schedule_seed": 20261129,
+  "legacy_reconstruction": false,
+  "enforce_input_governance": true,
+  "scenario": {
+    "objective": "Design a manufacturing-system plan to produce a modular desktop CNC micro-machine in small engineer-to-order batches, considering LCE stages and Industry 5.0 I5S principles.",
+    "industry": "reconfigurable meso-scale CNC machine tools for training and small enterprises",
+    "company_type": "small technology-based venture",
+    "role": "manufacturing systems engineer",
+    "stages": [
+      "Ideation",
+      "Basic Development",
+      "Advanced Development",
+      "Launching",
+      "End-of-Life"
+    ],
+    "current_i5s": {
+      "Social": 1,
+      "Sustainable": 1,
+      "Sensing": 1,
+      "Smart": 1,
+      "Safe": 1
+    },
+    "case_data": "Product: X/Y/Z platform with interchangeable tool heads; this configuration carries a food-paste extruder head. Purchased modules: three lead-screw linear slides (Velmex XN10; two 6 in travel for X/Y, one 4 in travel for Z), two NEMA 23 brushless motors (BLWS235D), one short NEMA 23 brushless motor, Zmorph paste extruder, extruder motor (type unconfirmed), extruder lead screw (stainless grade unconfirmed; food contact). Purchased stock cut to length: 16 Bosch Rexroth 40x40 aluminium profiles (470-1000 mm), 3 aluminium 40x80 axis-support profiles. Purchased hardware: 6 Parker 40x40 gussets. Fabricated in aluminium: table top 550x550x3 mm (laser or waterjet cut, drilled), work bed 230x230x3.3 mm, axis joining plates 3 mm and 2.2 mm (laser or CNC), motor plate 6.4 mm (CNC), vertical-axis bracket (CNC), extruder holder (CNC). Documented critical tolerances: none. Open inputs: extruder motor type; stainless grade of the food-contact screw.",
+    "documents": [],
+    "provenance": "Author-confirmed BOM derived from the STEP assembly (micromachine_bom_verified.csv, 2026-11-29). Out-of-sample case for controller v1.0.1; I5S levels stipulated at 1 as in Appendix B."
+  },
+  "structured_technical_revision": true,
+  "plan_subject": "modular desktop CNC micro-machine production",
+  "note": "Live mode template. Same controller code and decoding targets as the frozen runs where the endpoint supports them. Never evidence."
+}

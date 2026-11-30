@@ -6,3 +6,11 @@ __pycache__/
 venv/
 .DS_Store
 *.log
+
+# Private or local-only material (never publish)
+Encuesta.xlsx
+*.xlsx
+Claude outputs/
+SolidWorks/*.STEP
+SolidWorks/*.zip
+SolidWorks/
