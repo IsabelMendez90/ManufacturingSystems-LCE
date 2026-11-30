@@ -84,7 +84,6 @@ footer{color:var(--muted);font-size:12px;padding:0 28px 30px}
     <button data-s="overview">Planning results</button>
     <button data-s="runs">Plan records</button>
     <button data-s="compare">Compare workflows</button>
-    <button data-s="feedback">Practitioner survey</button>
   </nav>
 </header>
 <main>
@@ -155,11 +154,7 @@ footer{color:var(--muted);font-size:12px;padding:0 28px 30px}
     <div class="bomtable" id="bom"></div></div>
 </section>
 
-<section id="feedback">
-  <div class="card"><h2>From practitioner feedback to interface design</h2>
-  <p class="muted">Google Forms survey of 15 practitioners and academics in manufacturing systems, quality, supply chain, sustainability and decision analysis. Each design theme lists the participant and item codes that motivated it.</p>
-  <div id="trace"></div></div>
-</section>
+
 
 </main>
 <footer>Data files are listed with SHA-256 hashes in <span class="mono">data/manifest.json</span>. Each plan record shows the hash of its frozen source file.</footer>
@@ -175,8 +170,8 @@ const GUARDS = [["required_structure","Structure"],["lce_stage_mentions","LCE st
 const badge = (v, na) => na ? '<span class="badge b-na">n/a</span>' : v ? '<span class="badge b-pass">pass</span>' : '<span class="badge b-fail">fail</span>';
 const cond = c => `<span class="cond c${c}">${c}</span>`;
 
-const [summaryAll, bom, trace] = await Promise.all(
-  ["summary","micromachine_bom","feedback_traceability"].map(n => fetch(`data/${n}.json`).then(r => r.json())));
+const [summaryAll, bom] = await Promise.all(
+  ["summary","micromachine_bom"].map(n => fetch(`data/${n}.json`).then(r => r.json())));
 const SCEN = { v1: "Precision-component manufacturer", mm: "Micro-machine" };
 const scTag = k => `<span class="sc sc-${k}">${SCEN[k]}</span>`;
 const loaded = await Promise.all(["v1","mm"].map(k => fetch(`data/runs_${k}.json`).then(r => r.json())
@@ -280,9 +275,6 @@ function drawCompare() {
     return `<div class="card" style="padding:10px"><h2>${cond(c)} <span class="mono muted" style="font-weight:400">${r.run_id}</span></h2><div style="margin-bottom:6px">${g}</div><div class="muted" style="font-size:12px;margin-bottom:6px">${r.status} · ${r.final_response.length.toLocaleString()} characters · ${r.calls.length} call(s)</div><div class="plan">${renderPlan(r.final_response)}</div></div>`; }).join("");
 }
 $("#cScen").onchange = $("#cTyp").onchange = $("#cRep").onchange = drawCompare;
-
-/* feedback */
-$("#trace").innerHTML = `<table><tr><th>ID</th><th>Theme</th><th class="num">Participants</th><th>Interface change</th><th>Source items</th><th>Status</th></tr>${trace.map(t=>`<tr><td>${t.theme_id}</td><td>${esc(t.theme)}</td><td class="num">${t.n_participants}</td><td>${esc(t.design_change)}</td><td class="mono">${esc(t.source_items)}</td><td>${esc(t.status)}</td></tr>`).join("")}</table>`;
 
 /* micro-machine: BOM */
 const norm = s => String(s).toLowerCase().replace(/stp_?predeterminado/g,"").replace(/[^a-z0-9]/g,"");
