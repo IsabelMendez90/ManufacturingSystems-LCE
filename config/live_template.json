@@ -4,7 +4,7 @@
   "model": "google/gemma-4-31b-it:free",
   "temperature": 0.2,
   "top_p": 1.0,
-  "max_tokens": 2000,
+  "max_tokens": 4000,
   "request_timeout_seconds": 1800,
   "repetitions": 5,
   "prompt_character_limit": 13800,
@@ -40,5 +40,5 @@
   },
   "structured_technical_revision": true,
   "plan_subject": "modular desktop CNC micro-machine production",
-  "note": "Live mode template. Same controller code and decoding targets as the frozen runs where the endpoint supports them. Never evidence."
+  "note": "Live mode template. Same controller code and decoding targets as the frozen runs where the endpoint supports them. Never evidence. Live mode uses a 4,000-token output budget because hosted reasoning models spend part of it on reasoning."
 }

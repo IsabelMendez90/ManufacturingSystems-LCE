@@ -23,8 +23,10 @@ ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 TEMPLATE = json.loads((ROOT / "config" / "live_template.json").read_text(encoding="utf-8"))
 CONTROLLER_HASH = digest({p.name: digest(p.read_bytes()) for p in sorted((ROOT / "ijpr").glob("*.py"))})
 
+FREE_POOL = ["google/gemma-4-31b-it:free", "google/gemma-4-26b-a4b-it:free",
+             "nvidia/nemotron-3-ultra-550b-a55b:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"]
 MODELS = {
-    "openrouter/free": "Any free model (for testing; the model can change between calls)",
+    "pool": "First available capable free model (Gemma 4, Nemotron 3)",
     "google/gemma-4-31b-it:free": "Gemma 4 31B (free, dense)",
     "google/gemma-4-26b-a4b-it:free": "Gemma 4 26B A4B (free, mixture of experts)",
 }
@@ -51,6 +53,8 @@ def chat(api_key, model, msgs, *, seed, schema=None, reasoning=False, max_tokens
 
     body = {"model": model, "messages": msgs, "temperature": temperature, "top_p": top_p,
             "max_tokens": max_tokens, "seed": seed, "stream": False}
+    if model == "pool":  # OpenRouter tries the listed models in order and falls back when one is unavailable
+        body["model"], body["models"] = FREE_POOL[0], FREE_POOL
     if reasoning:
         body["reasoning"] = {"enabled": True}
     mode = "none"
@@ -85,6 +89,9 @@ def chat(api_key, model, msgs, *, seed, schema=None, reasoning=False, max_tokens
         raise LiveError("OpenRouter returned an error or no choices.")
     choice = data["choices"][0]
     msg = choice.get("message") or {}
+    if not (msg.get("content") or "").strip():
+        raise LiveError(f"The model {data.get('model')} returned no text (finish reason: {choice.get('finish_reason')}). "
+                        "Try again; the free pool will usually route to another model.")
     return {"requested_at": now(), "request_messages": body["messages"], "schema_mode": mode,
             "text": msg.get("content") or "", "finish_reason": choice.get("finish_reason"),
             "reasoning_returned": bool(msg.get("reasoning") or msg.get("reasoning_details")),
@@ -111,10 +118,14 @@ def run(api_key, model, scenario, typology, condition="D", *, plan_subject, seed
     call = chat(api_key, model, first, seed=seed, reasoning=reasoning,
                 max_tokens=c["max_tokens"], temperature=c["temperature"], top_p=c["top_p"])
     call["label"] = "draft_0"; rec["calls"].append(call)
+    if model == "pool" and call.get("returned_model"):
+        model = call["returned_model"]  # keep one model across the three D calls
+        rec["model_pinned_after_draft_0"] = model
     final = call["text"]
     engineering = lifecycle = None
     if call["finish_reason"] != "stop":
-        rec["failure"] = {"kind": "incomplete", "call": "draft_0"}
+        rec["failure"] = {"kind": "incomplete", "call": "draft_0", "finish_reason": call["finish_reason"],
+                          "model": call["returned_model"]}
     elif condition == "D":
         native = []
         for i, schema in enumerate(schemas(c), 1):
@@ -122,7 +133,8 @@ def run(api_key, model, scenario, typology, condition="D", *, plan_subject, seed
                          reasoning=reasoning, max_tokens=c["max_tokens"], temperature=c["temperature"], top_p=c["top_p"])
             entry["label"] = f"draft_{i}"; rec["calls"].append(entry)
             if entry["finish_reason"] != "stop":
-                rec["failure"] = {"kind": "incomplete", "call": entry["label"]}; break
+                rec["failure"] = {"kind": "incomplete", "call": entry["label"], "finish_reason": entry["finish_reason"],
+                                  "model": entry["returned_model"]}; break
             text, fenced = _strip_fence(entry["text"])
             if fenced:
                 rec["transformations"].append({"call": entry["label"], "operation": "removed markdown code fence before JSON parsing"})
@@ -205,7 +217,7 @@ def plan_excerpt(typology, repetition=1):
     return run_id, rec["final_response"]
 
 
-def ask(api_key, model, *, part, role, lens, question, history=(), seed=7, max_tokens=900):
+def ask(api_key, model, *, part, role, lens, question, history=(), seed=7, max_tokens=2500):
     """One grounded answer. `part` is a BOM row (English presentation copy)."""
     rows = bom_rows()
     bom_txt = "\n".join(f"- {r['name']} | qty {r['qty']} | {r['make_buy']} | {r['process']} | {r['material']}"
