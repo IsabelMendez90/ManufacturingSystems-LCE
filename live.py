@@ -24,6 +24,7 @@ TEMPLATE = json.loads((ROOT / "config" / "live_template.json").read_text(encodin
 CONTROLLER_HASH = digest({p.name: digest(p.read_bytes()) for p in sorted((ROOT / "ijpr").glob("*.py"))})
 
 MODELS = {
+    "openrouter/free": "Any free model (for testing; the model can change between calls)",
     "google/gemma-4-31b-it:free": "Gemma 4 31B (free, dense)",
     "google/gemma-4-26b-a4b-it:free": "Gemma 4 26B A4B (free, mixture of experts)",
 }
@@ -66,7 +67,15 @@ def chat(api_key, model, msgs, *, seed, schema=None, reasoning=False, max_tokens
                                          + "\nReturn only one JSON object that validates against this schema."}]
         r, latency = post(body)
     if r.status_code == 429:
-        raise LiveError("OpenRouter rate limit reached (free models allow 20 requests per minute and a daily cap). Try later.")
+        try:
+            detail = (r.json().get("error") or {}).get("message", "")
+        except ValueError:
+            detail = ""
+        detail = re.sub(r"sk-or-[\w-]+", "[key]", str(detail))[:240]
+        hint = ("This model is busy at its provider; choose 'Any free model' or try again in a minute."
+                if "upstream" in detail.lower() or "provider" in detail.lower() or "temporarily" in detail.lower()
+                else "Free models allow 20 requests per minute and a daily allowance per account.")
+        raise LiveError(f"OpenRouter rate limit (HTTP 429). {hint}" + (f" Detail: {detail}" if detail else ""))
     if r.status_code in (401, 403):
         raise LiveError("The OpenRouter key was rejected.")
     if r.status_code != 200:

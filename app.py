@@ -76,7 +76,8 @@ with assistant:
                         f"tolerance: {part['documented_tolerance'].lower()}")
             if part["open_input"]:
                 st.warning(f"Open input: {part['open_input']}.")
-        model = st.selectbox("Model", list(live.MODELS), format_func=live.MODELS.get, key="assistant_model")
+        model = st.selectbox("Model", list(live.MODELS), format_func=live.MODELS.get, key="assistant_model",
+                             help="'Any free model' is the most available option for testing; each answer shows the model that replied.")
         user_key, key = api_key_box("assistant")
     with left:
         frame(PAGES_URL + "viewer.html?part=" + urllib.parse.quote(part["step_name"]), 560)
@@ -150,7 +151,8 @@ with workbench:
     with right:
         typ = st.radio("Typology", list(TYPOLOGIES), format_func=lambda k: f"{k} · {TYPOLOGIES[k]}", horizontal=True)
         wf = st.radio("Workflow", list(WORKFLOWS), format_func=WORKFLOWS.get, horizontal=True)
-        model = st.selectbox("Model (fixed, recorded)", list(live.MODELS), format_func=live.MODELS.get)
+        model = st.selectbox("Model (recorded)", list(live.MODELS), format_func=live.MODELS.get, index=1,
+                             help="A fixed model keeps runs comparable. 'Any free model' is useful only for testing.")
         c1, c2 = st.columns(2)
         seed = c1.number_input("Seed", 0, 10**9, 42001)
         reasoning = c2.checkbox("Enable model reasoning", value=False,
