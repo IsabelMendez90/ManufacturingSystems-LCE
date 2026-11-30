@@ -55,7 +55,7 @@ select,input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--line
 .kv{display:grid;grid-template-columns:180px 1fr;gap:4px 12px;font-size:13px}
 .kv div:nth-child(odd){color:var(--muted)}
 #viewer{height:560px;background:linear-gradient(#f7f8fa,#e9ecf0);border:1px solid var(--line);border-radius:6px;position:relative}
-#viewer .hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--muted)}
+#viewer .hint{position:absolute;left:10px;top:8px;background:rgba(255,255,255,.85);padding:2px 6px;border-radius:3px;font-size:12px;color:var(--muted)}
 #pick{min-height:120px}
 .legend span{display:inline-flex;align-items:center;gap:5px;margin-right:14px;font-size:12.5px}
 .legend i{width:12px;height:12px;border-radius:2px;display:inline-block}
@@ -63,47 +63,54 @@ select,input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--line
 tr.hl td{background:#fff3c4}
 small.muted,.muted{color:var(--muted)}
 .dsbar{margin:0 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sc{display:inline-block;padding:0 6px;border-radius:3px;font-size:11px;font-weight:600;white-space:nowrap}
+.sc-v1{background:#eceff3;color:#3d4650} .sc-mm{background:#f6e9dd;color:#8a4a17}
+tr.grp td{border-top:2px solid var(--line)}
 .dsbar select{font-weight:600}
+.intro p{max-width:1100px}
+.owner{font-size:12px;color:var(--muted);margin:10px 0 0}
+#tip{position:absolute;pointer-events:none;background:rgba(29,34,40,.92);color:#fff;font-size:12px;padding:5px 8px;border-radius:4px;display:none;max-width:280px;z-index:2}
+#tip b{display:block;font-size:12.5px}
 footer{color:var(--muted);font-size:12px;padding:0 28px 30px}
 @media (max-width:1100px){.cmp{grid-template-columns:1fr 1fr}.row{flex-direction:column}.list{width:100%}}
 </style>
 </head>
 <body>
 <header>
-  <h1>LCE-I5S Manufacturing-System Planning · Evidence Explorer</h1>
-  <p>Read-only access to two frozen generation runs, each with 60 attempts (4 workflows × 3 typologies × 5 repetitions): the v1.0 definitive experiment and the separate micro-machine out-of-sample case. Nothing on this page generates new evidence.</p>
-  <div class="dsbar"><label>Dataset <select id="ds"><option value="v1">v1.0 definitive experiment (stipulated precision-component scenario)</option><option value="mm">Micro-machine out-of-sample case (controller v1.0.1)</option></select></label> <span class="muted" id="dsNote"></span></div>
+  <h1>LCE-I5S Manufacturing-System Planning</h1>
+  <p>Interactive companion to the manuscript. It presents the micro-machine case study and the planning records produced by the LCE-I5S controller in two frozen runs of 60 plans each.</p>
   <nav id="nav">
-    <button data-s="overview" class="on">Overview</button>
+    <button data-s="mm" class="on">Micro-machine case study</button>
+    <button data-s="overview">Planning results</button>
     <button data-s="runs">Plan records</button>
     <button data-s="compare">Compare workflows</button>
-    <button data-s="mm">Micro-machine case</button>
-    <button data-s="feedback">Participant feedback</button>
+    <button data-s="feedback">Practitioner survey</button>
   </nav>
 </header>
 <main>
 
-<section id="overview" class="on">
-  <div class="card boundary"><h2>Evidence boundary</h2><p id="boundary"></p></div>
+<section id="overview">
+  <div class="card"><h2>How to read these results</h2><p id="boundary"></p></div>
   <div class="row">
-    <div class="card col"><h2>Frozen run identity</h2><div class="kv" id="meta"></div></div>
+    <div class="card col"><h2>Scenarios</h2><div id="meta"></div></div>
     <div class="card col">
       <h2>Workflows</h2>
       <table><tr><th></th><th>Definition</th></tr>
       <tr><td><span class="cond cA">A</span></td><td>Direct generation, no required format.</td></tr>
       <tr><td><span class="cond cB">B</span></td><td>A plus the required four-section format.</td></tr>
       <tr><td><span class="cond cC">C</span></td><td>B plus fixed domain sources from the frozen knowledge base.</td></tr>
-      <tr><td><span class="cond cD">D</span></td><td>Same initial messages as C, then the two-step structured controller. Selected source identifiers are expanded by the renderer (disclosed controller assistance). Up to three native calls.</td></tr>
+      <tr><td><span class="cond cD">D</span></td><td>Same initial messages as C, followed by the structured controller. The model selects methods, evidence, gates and targets and explains each choice; the renderer expands the selected sources into the final plan. Three model calls.</td></tr>
       </table>
     </div>
   </div>
-  <div class="card"><h2>Completion and heuristic guards</h2><p class="muted">Counts per 15 attempts. Guards are lexical and structural checks, not semantic engineering assessment. Structure is not applicable to A.</p><div id="guardTable"></div></div>
-  <div class="card"><h2>Case-data uptake (final text)</h2><p class="muted">Plans per 15 that mention case-specific content. For D the rendered plan heading is controller text and is removed before matching. Lexical presence only; it does not show that the content is handled correctly.</p><div id="uptakeTable"></div><p class="muted" id="targetsLine" style="margin-top:8px"></p></div>
-  <div class="card"><h2>Content stability within cells (final text, mean pairwise Jaccard)</h2><p class="muted">Descriptive overlap between repetitions. High overlap induced by the controller is not evidence of correct reasoning.</p><div id="stabTable"></div></div>
+  <div class="card"><h2>Completion and guards</h2><p class="muted">Plans per 15. Workflow A has no required format, so the structure guard does not apply to it.</p><div id="guardTable"></div></div>
+  <div class="card"><h2>Case-data uptake</h2><p class="muted">Plans per 15 whose final text mentions content specific to the scenario. In D the plan heading is written by the controller and is excluded.</p><div id="uptakeTable"></div><p class="muted" id="targetsLine" style="margin-top:8px"></p></div>
+  <div class="card"><h2>Consistency across repetitions</h2><p class="muted">Mean pairwise Jaccard overlap of recommendation and deliverable families between the five repetitions of each cell. Topic overlap is close to 1 everywhere and is omitted.</p><div id="stabTable"></div></div>
 </section>
 
 <section id="runs">
   <div class="filters">
+    <label>Scenario <select id="fScen"><option value="">All</option><option value="v1">Precision-component manufacturer</option><option value="mm">Micro-machine</option></select></label>
     <label>Workflow <select id="fCond"><option value="">All</option><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
     <label>Typology <select id="fTyp"><option value="">All</option><option>PT</option><option>TT</option><option>FD</option></select></label>
     <label>Status <select id="fStat"><option value="">All</option><option>complete</option><option>incomplete</option></select></label>
@@ -118,6 +125,7 @@ footer{color:var(--muted);font-size:12px;padding:0 28px 30px}
 
 <section id="compare">
   <div class="filters">
+    <label>Scenario <select id="cScen"><option value="v1">Precision-component manufacturer</option><option value="mm">Micro-machine</option></select></label>
     <label>Typology <select id="cTyp"><option>PT</option><option>TT</option><option>FD</option></select></label>
     <label>Repetition <select id="cRep"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
     <span class="muted">Same typology, same requested seed, four workflows side by side. Badges follow the order Structure, LCE stages, I5S cues, Typology cues, Human governance.</span>
@@ -125,28 +133,31 @@ footer{color:var(--muted);font-size:12px;padding:0 28px 30px}
   <div class="cmp" id="cmp"></div>
 </section>
 
-<section id="mm">
-  <div class="card boundary"><h2>Case status</h2>
-    <p><b>Design ownership.</b> The micro-machine design, its CAD assembly and the tool-head family are the property of Dr. Arturo Molina and are shown here with his permission. The 3D model and bill of materials may not be reused without that permission.</p>
-    <p>The micro-machine (modular X/Y/Z platform, food-printer tool head shown) is <b>not part of the v1.0 definitive experiment</b>. <span id="bomStatus"></span> Its summary was the case input for the separate micro-machine run (controller v1.0.1); select it under Dataset to inspect those 60 records.</p></div>
+<section id="mm" class="on">
+  <div class="card intro">
+    <h2>Modular desktop CNC micro-machine</h2>
+    <p>A reconfigurable X/Y/Z platform with interchangeable tool heads, shown here in its food-paste extruder configuration. Its bill of materials makes the three planning typologies concrete. Purchased modules drive <b>Product Transfer</b> decisions (supplier, specification, assembly verification), fabricated parts drive <b>Technology Transfer</b> decisions (process selection, qualification), and the assembly of complete units in small engineer-to-order batches drives <b>Facility Design</b>. The same bill of materials was the case input of planning run 2.</p>
+    <p class="owner">Design property of Dr. Arturo Molina, shown with his permission. The model and bill of materials may not be reused without it.</p>
+  </div>
   <div class="row">
     <div class="col">
-      <div id="viewer"><span class="hint">Drag to rotate · scroll to zoom · click a part</span></div>
+      <div id="viewer"><div id="tip"></div><span class="hint">Hover to identify a part · click for its record · drag to rotate · scroll to zoom</span></div>
       <div class="legend" style="margin-top:8px" id="legend"></div>
     </div>
     <div class="col">
-      <div class="card" id="pick"><h2>Selected part</h2><p class="muted">Click a part in the model or a row in the table.</p></div>
-      <div class="card"><h2>Typology split derived from make/buy</h2><p class="muted">Purchased modules feed Product Transfer decisions (supplier, specification, assembly verification). Fabricated parts feed Technology Transfer decisions (process selection, qualification). The assembly of complete units feeds Facility Design.</p><div id="mmSplit"></div></div>
+      <div class="card" id="pick"><h2>Part record</h2><p class="muted">Hover over the model to identify a part, then click it, or select a row in the table.</p></div>
+      <div class="card"><h2>Parts by planning typology</h2><div id="mmSplit"></div></div>
+      <div class="card"><h2>Open inputs</h2><div id="mmOpen"></div></div>
     </div>
   </div>
-  <div class="card"><h2 id="bomTitle">Bill of materials</h2>
+  <div class="card"><h2>Bill of materials</h2>
     <div class="filters"><input type="text" id="bomFilter" placeholder="Filter rows"></div>
     <div class="bomtable" id="bom"></div></div>
 </section>
 
 <section id="feedback">
-  <div class="card"><h2>From participant feedback to interface changes</h2>
-  <p class="muted">Survey v2 (Google Forms, n = 15 practitioners and academics). Each theme cites the exact source items as participant-item codes. The survey measured anticipated contribution, not observed use. Status is updated only when a change exists in a released version.</p>
+  <div class="card"><h2>From practitioner feedback to interface design</h2>
+  <p class="muted">Google Forms survey of 15 practitioners and academics in manufacturing systems, quality, supply chain, sustainability and decision analysis. Each design theme lists the participant and item codes that motivated it.</p>
   <div id="trace"></div></div>
 </section>
 
@@ -166,16 +177,12 @@ const cond = c => `<span class="cond c${c}">${c}</span>`;
 
 const [summaryAll, bom, trace] = await Promise.all(
   ["summary","micromachine_bom","feedback_traceability"].map(n => fetch(`data/${n}.json`).then(r => r.json())));
-const RUNS = {};
-let runs = [], summary;
-async function setDataset(name) {
-  RUNS[name] ||= await fetch(`data/runs_${name}.json`).then(r => r.json());
-  runs = RUNS[name]; summary = summaryAll.datasets[name];
-  $("#dsNote").textContent = name === "v1" ? "Primary evidence reported in the manuscript." : "Separate versioned case. Never pooled with v1.0.";
-  current = null; drawOverview(); drawList(); drawCompare();
-  $("#runDetail").innerHTML = '<p class="muted">Select a record.</p>';
-}
-$("#ds").onchange = () => setDataset($("#ds").value);
+const SCEN = { v1: "Precision-component manufacturer", mm: "Micro-machine" };
+const scTag = k => `<span class="sc sc-${k}">${SCEN[k]}</span>`;
+const loaded = await Promise.all(["v1","mm"].map(k => fetch(`data/runs_${k}.json`).then(r => r.json())
+  .then(rs => rs.map(r => ({...r, scen: k, uid: k + ":" + r.run_id})))));
+const runs = loaded.flat();
+const S = summaryAll.datasets;
 
 /* navigation */
 document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
@@ -186,30 +193,36 @@ document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
 
 /* overview */
 function drawOverview() {
-const m = summary.meta;
-$("#boundary").textContent = m.boundary + " Scenario: " + m.scenario + ".";
-$("#meta").innerHTML = [["Experiment",m.experiment],["Model",m.model],["Attempts",m.attempted],["Native calls",m.native_calls],
-  ["Frozen at",m.frozen_at],["Completed at",m.completed_at],["Protocol ID",`<span class="mono">${m.protocol_id}</span>`],["Freeze ID",`<span class="mono">${m.freeze_id}</span>`]]
-  .map(([k,v]) => `<div>${k}</div><div>${typeof v==="string"&&v.startsWith("<")?v:esc(v)}</div>`).join("");
+$("#boundary").textContent = "Two scenarios were planned with the same frozen controller and design: a small precision-component manufacturer without plant documents, and engineer-to-order production of the micro-machine with its bill of materials. Each applies four workflows (A to D) to three planning typologies, five times each, giving 60 plans per scenario. The guards check whether a plan has the required structure, covers the lifecycle stages, addresses the five I5S dimensions, contains typology-specific actions and states human review before controlled changes. They describe procedural conformance; engineering quality is judged by practitioners. Case-data uptake shows how much of the scenario's own content reaches each plan.";
+const when = iso => new Date(iso).toLocaleString("en-US", {timeZone:"America/Mexico_City", day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"});
+const caseIn = { v1: "Objective and context only, no plant documents", mm: "Objective, context and bill of materials summary" };
+const rowsM = [["Case input", k => caseIn[k]], ["Plans", k => S[k].meta.attempted], ["Model calls", k => S[k].meta.native_calls],
+  ["Frozen", k => when(S[k].meta.frozen_at)], ["Completed", k => when(S[k].meta.completed_at)]];
+$("#meta").innerHTML = `<table><tr><th></th><th>${scTag("v1")}</th><th>${scTag("mm")}</th></tr>${rowsM.map(([l,f]) => `<tr><td class="muted">${l}</td><td>${esc(f("v1"))}</td><td>${esc(f("mm"))}</td></tr>`).join("")}</table>
+  <p class="muted" style="margin:8px 0 0">Model for both: ${esc(S.v1.meta.model)}. Times in Mexico City.</p>
+  <details style="margin-top:6px"><summary class="muted">Integrity identifiers</summary><div class="mono">${["v1","mm"].map(k => `${SCEN[k]}: protocol ${S[k].meta.protocol_id}, freeze ${S[k].meta.freeze_id}`).join("<br>")}</div></details>`;
 
-const byCond = c => runs.filter(r => r.condition === c);
-let gt = `<table><tr><th>Workflow</th><th class="num">Complete</th>${GUARDS.map(g=>`<th class="num">${g[1]}</th>`).join("")}<th class="num">All applicable</th></tr>`;
-for (const c of "ABCD") {
-  const rs = byCond(c);
-  const n = k => rs.filter(r => r.checks[k]?.passed).length;
-  const all = rs.filter(r => GUARDS.every(([k]) => (c==="A"&&k==="required_structure") || r.checks[k]?.passed)).length;
-  gt += `<tr><td>${cond(c)}</td><td class="num">${rs.filter(r=>r.status==="complete").length}/15</td>${GUARDS.map(([k])=>`<td class="num">${c==="A"&&k==="required_structure"?"n/a":n(k)+"/15"}</td>`).join("")}<td class="num">${all}/15</td></tr>`;
+let gt = `<table><tr><th>Scenario</th><th>Workflow</th><th class="num">Complete</th>${GUARDS.map(g=>`<th class="num">${g[1]}</th>`).join("")}<th class="num">All applicable</th></tr>`;
+for (const k of ["v1","mm"]) for (const c of "ABCD") {
+  const rs = runs.filter(r => r.scen === k && r.condition === c);
+  const n = g => rs.filter(r => r.checks[g]?.passed).length;
+  const all = rs.filter(r => GUARDS.every(([g]) => (c==="A"&&g==="required_structure") || r.checks[g]?.passed)).length;
+  gt += `<tr class="${c==="A"?"grp":""}"><td>${c==="A"?scTag(k):""}</td><td>${cond(c)}</td><td class="num">${rs.filter(r=>r.status==="complete").length}/15</td>${GUARDS.map(([g])=>`<td class="num">${c==="A"&&g==="required_structure"?"n/a":n(g)+"/15"}</td>`).join("")}<td class="num">${all}/15</td></tr>`;
 }
 $("#guardTable").innerHTML = gt + "</table>";
-let st = `<table><tr><th>Workflow</th><th>Typology</th><th class="num">Topics</th><th class="num">Recommendations</th><th class="num">Deliverables</th></tr>`;
+
+const keys = Object.keys(S.mm.uptake.A);
+$("#uptakeTable").innerHTML = `<table><tr><th>Scenario</th><th>Workflow</th>${keys.map(x=>`<th class="num">${x}</th>`).join("")}</tr>${["v1","mm"].map(k => [..."ABCD"].map(c=>`<tr class="${c==="A"?"grp":""}"><td>${c==="A"?scTag(k):""}</td><td>${cond(c)}</td>${keys.map(x=>`<td class="num">${S[k].uptake[c][x]}/15</td>`).join("")}</tr>`).join("")).join("")}</table>`;
+const tl = k => Object.keys(S[k].d_targets).sort().map(x => `level ${x}: ${S[k].d_targets[x]}`).join(", ");
+$("#targetsLine").innerHTML = `I5S targets proposed by D across 75 choices per scenario (current levels set at 1). ${scTag("v1")} ${tl("v1")}. ${scTag("mm")} ${tl("mm")}.`;
+
+const f = v => v ?? "–";
+let st = `<table><tr><th rowspan="2">Workflow</th><th rowspan="2">Typology</th><th colspan="2" class="num">Recommendations</th><th colspan="2" class="num">Deliverables</th></tr><tr><th class="num">${scTag("v1")}</th><th class="num">${scTag("mm")}</th><th class="num">${scTag("v1")}</th><th class="num">${scTag("mm")}</th></tr>`;
 for (const c of "ABCD") for (const t of ["PT","TT","FD"]) {
-  const s = summary.stability[`${c}|${t}`] || {};
-  st += `<tr><td>${cond(c)}</td><td>${t}</td><td class="num">${s.topics_jaccard ?? "–"}</td><td class="num">${s.recommendations_jaccard ?? "–"}</td><td class="num">${s.deliverables_jaccard ?? "–"}</td></tr>`;
+  const a = S.v1.stability[`${c}|${t}`] || {}, b = S.mm.stability[`${c}|${t}`] || {};
+  st += `<tr class="${t==="PT"?"grp":""}"><td>${t==="PT"?cond(c):""}</td><td>${t}</td><td class="num">${f(a.recommendations_jaccard)}</td><td class="num">${f(b.recommendations_jaccard)}</td><td class="num">${f(a.deliverables_jaccard)}</td><td class="num">${f(b.deliverables_jaccard)}</td></tr>`;
 }
 $("#stabTable").innerHTML = st + "</table>";
-const U = summary.uptake, keys = Object.keys(U.A);
-$("#uptakeTable").innerHTML = `<table><tr><th>Workflow</th>${keys.map(k=>`<th class="num">${k}</th>`).join("")}</tr>${[..."ABCD"].map(c=>`<tr><td>${cond(c)}</td>${keys.map(k=>`<td class="num">${U[c][k]}/15</td>`).join("")}</tr>`).join("")}</table>`;
-const T = summary.d_targets; $("#targetsLine").textContent = "D proposed I5S targets across 75 dimension choices: " + Object.keys(T).sort().map(k => `level ${k}: ${T[k]}`).join(", ") + ". Current levels stipulated at 1.";
 }
 
 /* plan rendering */
@@ -218,24 +231,24 @@ const renderPlan = t => esc(t).replace(/^\[(.+?)\]\s*$/gm, '<b class="sec">[$1]<
 /* run list */
 let current = null, dtab = "final";
 function filtered() {
-  const c = $("#fCond").value, t = $("#fTyp").value, s = $("#fStat").value, q = $("#fText").value.toLowerCase();
-  return runs.filter(r => (!c||r.condition===c)&&(!t||r.typology===t)&&(!s||r.status===s)&&(!q||r.final_response.toLowerCase().includes(q)));
+  const sc = $("#fScen").value, c = $("#fCond").value, t = $("#fTyp").value, s = $("#fStat").value, q = $("#fText").value.toLowerCase();
+  return runs.filter(r => (!sc||r.scen===sc)&&(!c||r.condition===c)&&(!t||r.typology===t)&&(!s||r.status===s)&&(!q||r.final_response.toLowerCase().includes(q)));
 }
 function drawList() {
   const rs = filtered();
   $("#fCount").textContent = `${rs.length} records`;
-  $("#runList").innerHTML = rs.map(r => `<div data-id="${r.run_id}" class="${current===r.run_id?"on":""}"><span>${cond(r.condition)} ${r.typology} · rep ${r.repetition}</span>${r.status==="complete"?"":'<span class="badge b-warn">incomplete</span>'}</div>`).join("");
+  $("#runList").innerHTML = rs.map(r => `<div data-id="${r.uid}" class="${current===r.uid?"on":""}"><span>${cond(r.condition)} ${r.typology} · rep ${r.repetition}</span><span>${r.status==="complete"?"":'<span class="badge b-warn">incomplete</span> '}${scTag(r.scen)}</span></div>`).join("");
   $("#runList").querySelectorAll("div").forEach(d => d.onclick = () => { current = d.dataset.id; drawList(); drawDetail(); });
 }
-["#fCond","#fTyp","#fStat"].forEach(s => $(s).onchange = drawList); $("#fText").oninput = drawList;
+["#fScen","#fCond","#fTyp","#fStat"].forEach(s => $(s).onchange = drawList); $("#fText").oninput = drawList;
 
 function drawDetail() {
-  const r = runs.find(x => x.run_id === current); if (!r) return;
+  const r = runs.find(x => x.uid === current); if (!r) return;
   const tabs = [["final","Final plan"],["native","Native model output"],...(r.condition==="D"?[["select","Native selections and targets"]]:[]),["guards","Guards"],["prov","Calls and provenance"]];
   let body = "";
   if (dtab === "final") {
     const o = r.condition === "D"
-      ? '<p class="origin"><span class="tag t-ctrl">controller-rendered</span>Final text expands the model\'s native source selections with fixed knowledge-base references. Free explanations and maturity targets are native model output; see the other tabs.</p>'
+      ? '<p class="origin"><span class="tag t-ctrl">controller-rendered</span>Final text expands the model\'s native source selections with fixed knowledge-base references. The model\'s own explanations and targets are shown in the other tabs.</p>'
       : '<p class="origin"><span class="tag t-native">native</span>Final text is the model response without controller expansion.</p>';
     body = o + `<div class="plan">${renderPlan(r.final_response) || '<span class="muted">No final text available.</span>'}</div>`;
   } else if (dtab === "native") {
@@ -243,30 +256,30 @@ function drawDetail() {
       + (r.native_structured ? `<h3>Last native structured response (JSON)</h3><div class="plan mono">${esc(r.native_structured)}</div>` : "");
   } else if (dtab === "select") {
     body = `<h3>Native package selections</h3><table><tr><th>Package</th><th>Choice</th><th>Native reason</th></tr>${r.native_choices.map(c=>`<tr><td>${esc(c.package)}</td><td class="num">${esc(c.choice_id)}</td><td>${esc(c.native_reason)}</td></tr>`).join("")}</table>
-      <h3>Proposed I5S targets</h3><p class="origin"><span class="tag t-doc">stipulated</span>Current levels were stipulated, not observed. Targets are native proposals; achieved maturity is never verified here.</p>
+      <h3>Proposed I5S targets</h3><p class="origin"><span class="tag t-doc">scenario input</span>Current levels were set at 1 by the scenario. Targets are the model's proposals for planning, not measured maturity.</p>
       <table><tr><th>Dimension</th><th class="num">Stipulated current</th><th class="num">Proposed target</th><th>Native reason</th><th>Verified</th></tr>${r.proposed_targets.map(t=>`<tr><td>${esc(t.dimension)}</td><td class="num">${esc(t.stipulated_current)}</td><td class="num">${esc(t.proposed_target)}</td><td>${esc(t.native_reason)}</td><td>${t.achieved_maturity_verified==="True"?"yes":"no"}</td></tr>`).join("")}</table>`;
   } else if (dtab === "guards") {
     body = `<table><tr><th>Guard</th><th>Result</th><th>Findings</th></tr>${GUARDS.map(([k,l]) => { const g=r.checks[k]||{}; const na=r.condition==="A"&&k==="required_structure";
       return `<tr><td>${l}</td><td>${badge(g.passed,na)}</td><td>${esc([...(g.findings||[]),...(g.violations||[])].map(x=>typeof x==="string"?x:JSON.stringify(x)).join("; "))}</td></tr>`;}).join("")}</table>`
       + (Object.keys(r.technical_screens).length ? `<h3>Technical field screens (required fields and limited heuristics)</h3><table>${Object.entries(r.technical_screens).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${badge(v)}</td></tr>`).join("")}</table>` : "")
-      + '<p class="muted" style="margin-top:10px">Heuristic, not semantic engineering validation.</p>';
+      ;
   } else {
     body = `<div class="kv"><div>Run ID</div><div class="mono">${r.run_id}</div><div>Status</div><div>${esc(r.status)}</div><div>Tokens in / out</div><div>${r.input_tokens} / ${r.output_tokens}</div><div>Latency</div><div>${r.latency_s} s</div><div>Source file</div><div class="mono">${esc(r.source_file)}</div><div>Source SHA-256</div><div class="mono">${r.source_sha256}</div><div>Transformations</div><div class="mono">${esc(JSON.stringify(r.transformations))}</div></div>
       <h3>Native calls</h3><table><tr><th>Label</th><th>Finish</th><th>Model</th><th class="num">Latency (s)</th></tr>${r.calls.map(c=>`<tr><td>${esc(c.label)}</td><td>${c.finish_reason==="stop"?esc(c.finish_reason):`<span class="badge b-warn">${esc(c.finish_reason)}</span>`}</td><td class="mono">${esc(c.model)}</td><td class="num">${c.latency_s}</td></tr>`).join("")}</table>`;
   }
-  $("#runDetail").innerHTML = `<h2>${cond(r.condition)} ${r.typology} · repetition ${r.repetition} <span class="muted mono" style="font-weight:400">${r.run_id}</span></h2>
+  $("#runDetail").innerHTML = `<h2>${cond(r.condition)} ${r.typology} · repetition ${r.repetition} ${scTag(r.scen)} <span class="muted mono" style="font-weight:400">${r.run_id}</span></h2>
     <div class="tabs">${tabs.map(([k,l])=>`<button data-t="${k}" class="${dtab===k?"on":""}">${l}</button>`).join("")}</div>${body}`;
   $("#runDetail").querySelectorAll(".tabs button").forEach(b => b.onclick = () => { dtab = b.dataset.t; drawDetail(); });
 }
 
 /* compare */
 function drawCompare() {
-  const t = $("#cTyp").value, rep = +$("#cRep").value;
-  $("#cmp").innerHTML = [..."ABCD"].map(c => { const r = runs.find(x => x.condition===c && x.typology===t && x.repetition===rep);
+  const sc = $("#cScen").value, t = $("#cTyp").value, rep = +$("#cRep").value;
+  $("#cmp").innerHTML = [..."ABCD"].map(c => { const r = runs.find(x => x.scen===sc && x.condition===c && x.typology===t && x.repetition===rep);
     const g = GUARDS.map(([k,l]) => `<span title="${l}">${badge(r.checks[k]?.passed, c==="A"&&k==="required_structure")}</span>`).join(" ");
     return `<div class="card" style="padding:10px"><h2>${cond(c)} <span class="mono muted" style="font-weight:400">${r.run_id}</span></h2><div style="margin-bottom:6px">${g}</div><div class="muted" style="font-size:12px;margin-bottom:6px">${r.status} · ${r.final_response.length.toLocaleString()} characters · ${r.calls.length} call(s)</div><div class="plan">${renderPlan(r.final_response)}</div></div>`; }).join("");
 }
-$("#cTyp").onchange = $("#cRep").onchange = drawCompare;
+$("#cScen").onchange = $("#cTyp").onchange = $("#cRep").onchange = drawCompare;
 
 /* feedback */
 $("#trace").innerHTML = `<table><tr><th>ID</th><th>Theme</th><th class="num">Participants</th><th>Interface change</th><th>Source items</th><th>Status</th></tr>${trace.map(t=>`<tr><td>${t.theme_id}</td><td>${esc(t.theme)}</td><td class="num">${t.n_participants}</td><td>${esc(t.design_change)}</td><td class="mono">${esc(t.source_items)}</td><td>${esc(t.status)}</td></tr>`).join("")}</table>`;
@@ -275,34 +288,31 @@ $("#trace").innerHTML = `<table><tr><th>ID</th><th>Theme</th><th class="num">Par
 const norm = s => String(s).toLowerCase().replace(/stp_?predeterminado/g,"").replace(/[^a-z0-9]/g,"");
 const rowsB = bom.rows;
 const COLORS = { buy:0x1f5f8b, make:0xc26a2b, other:0x9aa1a9 };
-const V = (r,k) => (r["verified_"+k] || r["proposed_"+k] || "");
-const kind = r => /^Comprado/.test(V(r,"make_buy")) ? (/corte/.test(V(r,"make_buy")) ? "buycut" : "buy") : /Fabricado/.test(V(r,"make_buy")) ? "make" : "other";
-const confirmed = bom.status === "author_confirmed";
-$("#bomStatus").innerHTML = confirmed ? `The bill of materials was derived from the STEP assembly (names, envelopes, volumes), then <b>confirmed by the authors</b>, with <b>${bom.open_items} open item(s)</b> kept as declared missing inputs. No critical tolerance is documented.` : "The bill of materials below is a heuristic pre-fill derived from the STEP assembly and remains <b>unverified</b>.";
-$("#bomTitle").textContent = confirmed ? "Bill of materials (author-confirmed; open items flagged)" : "Bill of materials (unverified pre-fill)";
+const kind = r => r.make_buy.startsWith("Purchased stock") ? "buycut" : r.make_buy.startsWith("Purchased") ? "buy" : r.make_buy === "Fabricated" ? "make" : "other";
 const colorOf = r => ({buy:COLORS.buy, buycut:0x4f8fb8, make:COLORS.make, other:COLORS.other})[kind(r)];
-$("#legend").innerHTML = '<span><i style="background:#1f5f8b"></i>Purchased module (PT)</span><span><i style="background:#4f8fb8"></i>Purchased stock, cut to length (PT + TT)</span><span><i style="background:#c26a2b"></i>Fabricated part (TT)</span>';
-const split = {}; for (const r of rowsB) { const k = kind(r); split[k] = (split[k]||{u:0,q:0}); split[k].u++; split[k].q += +r.qty; }
-const lbl = {buy:"Purchased module", buycut:"Purchased stock, cut to length", make:"Fabricated", other:"Unclassified"};
-$("#mmSplit").innerHTML = `<table><tr><th>Class</th><th class="num">Unique parts</th><th class="num">Instances</th></tr>${Object.entries(split).map(([k,v])=>`<tr><td>${lbl[k]}</td><td class="num">${v.u}</td><td class="num">${v.q}</td></tr>`).join("")}</table>`;
+$("#legend").innerHTML = '<span><i style="background:#1f5f8b"></i>Purchased module · Product Transfer</span><span><i style="background:#4f8fb8"></i>Purchased stock, cut to length · Product and Technology Transfer</span><span><i style="background:#c26a2b"></i>Fabricated part · Technology Transfer</span>';
+const split = {}; for (const r of rowsB) { const k = r.typology_role; split[k] = (split[k]||{u:0,q:0}); split[k].u++; split[k].q += +r.qty; }
+$("#mmSplit").innerHTML = `<table><tr><th>Typology</th><th class="num">Unique parts</th><th class="num">Units</th></tr>${Object.entries(split).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${v.u}</td><td class="num">${v.q}</td></tr>`).join("")}<tr><td>Facility Design</td><td colspan="2" class="muted">Assembly of all ${rowsB.reduce((a,r)=>a + +r.qty,0)} units into complete machines</td></tr></table>`;
+const opens = rowsB.filter(r => r.open_input);
+$("#mmOpen").innerHTML = `<p class="muted" style="margin-top:0">Inputs the planning must request rather than assume. No critical tolerance is documented for any part.</p><ul>${opens.map(r=>`<li><b>${esc(r.name)}</b>. ${esc(r.open_input)}.</li>`).join("")}</ul>`;
 let selKey = null;
+const COLS = [["name","Part"],["qty","Qty"],["module","Module"],["material","Material"],["make_buy","Make or buy"],["process","Process"],["typology_role","Planning typology"]];
 function drawBom() {
   const q = $("#bomFilter").value.toLowerCase();
-  const cols = confirmed ? [["step_name","STEP name"],["qty","Qty"],["module","Module"],["verified_name","Name"],["verified_material","Material"],["verified_make_buy","Make / buy"],["verified_process","Process"],["notes","Open item"]] : [["step_name","STEP name"],["qty","Qty"],["module","Module"],["proposed_name","Proposed name"],["proposed_material","Material (proposed)"],["proposed_make_buy","Make / buy (proposed)"],["proposed_process","Process (proposed)"],["confidence","Confidence"]];
-  $("#bom").innerHTML = `<table><tr>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr>${rowsB.filter(r=>!q||Object.values(r).join(" ").toLowerCase().includes(q)).map(r=>`<tr data-k="${norm(r.step_name)}" class="${selKey===norm(r.step_name)?"hl":""}">${cols.map(([k])=>`<td class="${k==="qty"?"num":""}">${esc(r[k])}</td>`).join("")}</tr>`).join("")}</table>`;
+  $("#bom").innerHTML = `<table><tr>${COLS.map(c=>`<th>${c[1]}</th>`).join("")}</tr>${rowsB.filter(r=>!q||Object.values(r).join(" ").toLowerCase().includes(q)).map(r=>`<tr data-k="${norm(r.step_name)}" class="${selKey===norm(r.step_name)?"hl":""}">${COLS.map(([k])=>`<td class="${k==="qty"?"num":""}">${esc(r[k])}${k==="name"&&r.open_input?' <span class="badge b-warn">open input</span>':""}</td>`).join("")}</tr>`).join("")}</table>`;
   $("#bom").querySelectorAll("tr[data-k]").forEach(tr => tr.onclick = () => select(tr.dataset.k));
 }
 $("#bomFilter").oninput = drawBom; drawBom();
 function showPart(k) {
   const r = rowsB.find(x => norm(x.step_name) === k);
-  $("#pick").innerHTML = r ? `<h2>${esc(V(r,"name") || r.step_name)}</h2><div class="kv">
-    <div>STEP name</div><div class="mono">${esc(r.step_name)}</div><div>Quantity</div><div>${r.qty}</div><div>Module</div><div>${esc(r.module)}</div>
-    <div>Envelope (mm)</div><div>${r.bbox_L_mm} × ${r.bbox_W_mm} × ${r.bbox_H_mm}</div><div>Volume</div><div>${r.volume_cm3} cm³</div>
-    <div>Material</div><div>${esc(V(r,"material")) || '<span class="badge b-warn">open</span>'}</div>
-    <div>Make / buy</div><div>${esc(V(r,"make_buy"))}</div><div>Process</div><div>${esc(V(r,"process"))}</div><div>Critical tolerance</div><div>${esc(r.critical_tolerance || "—")}</div>
-    <div>Status</div><div>${r.notes ? `<span class="badge b-warn">open</span> ${esc(r.notes)}` : r.verified_by ? `<span class="origin"><span class="tag t-doc">author-confirmed</span></span>` : "not yet verified"}</div>
-    <div>Proposal confidence</div><div class="muted">${esc(r.confidence)}</div></div>`
-    : `<h2>Selected part</h2><p class="muted">No BOM row matched this mesh.</p>`;
+  $("#pick").innerHTML = r ? `<h2>${esc(r.name)}</h2><div class="kv">
+    <div>Module</div><div>${esc(r.module)}</div><div>Planning typology</div><div>${esc(r.typology_role)}</div>
+    <div>Units</div><div>${r.qty}</div><div>Envelope</div><div>${r.bbox_L_mm} × ${r.bbox_W_mm} × ${r.bbox_H_mm} mm</div>
+    <div>Material</div><div>${esc(r.material)}</div><div>Make or buy</div><div>${esc(r.make_buy)}</div><div>Process</div><div>${esc(r.process)}</div>
+    <div>Documented tolerance</div><div>${esc(r.documented_tolerance)}</div>
+    ${r.open_input ? `<div>Open input</div><div><span class="badge b-warn">open</span> ${esc(r.open_input)}</div>` : ""}
+    <div>CAD name</div><div class="mono muted">${esc(r.step_name)}</div></div>`
+    : `<h2>Part record</h2><p class="muted">No bill-of-materials row matched this part.</p>`;
 }
 
 /* micro-machine: 3D */
@@ -331,20 +341,28 @@ async function initViewer() {
     o.userData.key = key; (meshesByKey[key] ||= []).push(o);
   });
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length();
-  controls.target.copy(c); camera.position.copy(c).add(new THREE.Vector3(size*.75, size*.45, size*.75)); controls.update();
-  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
-  renderer.domElement.addEventListener("click", e => {
-    const b = renderer.domElement.getBoundingClientRect();
-    mouse.set(((e.clientX-b.left)/b.width)*2-1, -((e.clientY-b.top)/b.height)*2+1);
-    ray.setFromCamera(mouse, camera);
-    const hit = ray.intersectObjects(root.children, true)[0];
-    if (hit?.object.userData.key) select(hit.object.userData.key);
+  controls.target.copy(c); camera.position.copy(c).add(new THREE.Vector3(size*1.05, size*.55, size*1.05)); controls.update();
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = $("#tip");
+  const pickAt = e => { const b = renderer.domElement.getBoundingClientRect();
+    mouse.set(((e.clientX-b.left)/b.width)*2-1, -((e.clientY-b.top)/b.height)*2+1); ray.setFromCamera(mouse, camera);
+    return ray.intersectObjects(root.children, true)[0]?.object.userData.key || null; };
+  let hoverKey = null;
+  const paint = () => { for (const [kk, ms] of Object.entries(meshesByKey)) ms.forEach(m => m.material.emissive?.setHex(kk===selKey ? 0x6b5800 : kk===hoverKey ? 0x2c3a46 : 0x000000)); };
+  renderer.domElement.addEventListener("pointermove", e => {
+    const k = pickAt(e); if (k !== hoverKey) { hoverKey = k; paint(); }
+    const r = k && rowsB.find(x => norm(x.step_name) === k);
+    if (r) { const b = el.getBoundingClientRect(); tip.innerHTML = `<b>${esc(r.name)}</b>${esc(r.make_buy)} · ${esc(r.typology_role)}${r.open_input?' · open input':''}`;
+      tip.style.left = (e.clientX-b.left+14)+"px"; tip.style.top = (e.clientY-b.top+14)+"px"; tip.style.display = "block"; renderer.domElement.style.cursor = "pointer"; }
+    else { tip.style.display = "none"; renderer.domElement.style.cursor = "grab"; }
   });
-  highlight = k => { for (const [kk, ms] of Object.entries(meshesByKey)) ms.forEach(m => m.material.emissive?.setHex(kk===k ? 0x6b5800 : 0x000000)); };
+  renderer.domElement.addEventListener("pointerleave", () => { hoverKey = null; tip.style.display = "none"; paint(); });
+  renderer.domElement.addEventListener("click", e => { const k = pickAt(e); if (k) select(k); });
+  highlight = () => paint();
   addEventListener("resize", () => { camera.aspect = el.clientWidth/el.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(el.clientWidth, el.clientHeight); });
   (function loop(){ requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
 }
-await setDataset("v1");
+drawOverview(); drawList(); drawCompare();
+initViewer();
 function select(k) { selKey = k; showPart(k); drawBom(); highlight?.(k);
   $("#bom").querySelector("tr.hl")?.scrollIntoView({block:"nearest"}); }
 </script>
