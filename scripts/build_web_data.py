@@ -110,7 +110,7 @@ for name, srcdir in datasets:
 bom = rows(bom_csv)
 trace = rows(trace_csv)
 (out / "summary.json").write_text(json.dumps({"datasets": summary, "order": [n for n, _ in datasets]}, ensure_ascii=False, indent=1), encoding="utf-8")
-(out / "micromachine_bom.json").write_text(json.dumps({"status": "author_confirmed" if bom and bom[0].get("verified_by") else "unverified_prefill", "open_items": sum(1 for b in bom if b.get("notes","").startswith("ABIERTO")), "rows": bom}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+(out / "micromachine_bom.json").write_text(json.dumps({"rows": bom, "open_inputs": sum(1 for b in bom if b.get("open_input"))}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 (out / "feedback_traceability.json").write_text(json.dumps(trace, ensure_ascii=False, indent=1), encoding="utf-8")
 manifest = {f.name: sha(f) for f in sorted(out.glob("*.json")) if f.name != "manifest.json"}
 (out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
