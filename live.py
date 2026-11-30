@@ -148,3 +148,81 @@ PRESETS = {
                      "current_i5s": {d: 1 for d in ["Social", "Sustainable", "Sensing", "Smart", "Safe"]}, "documents": []},
         "plan_subject": "precision component manufacturing"},
 }
+
+
+# ---------------------------------------------------------------------------
+# Role-adaptive micro-machine assistant (human digital twin demonstrator).
+# Grounded only on the author-confirmed BOM, the case summary and the frozen
+# run-2 D plans. Never evidence; answers carry source tags.
+# ---------------------------------------------------------------------------
+DOCS = ROOT / "docs" / "data"
+
+ROLES = {
+    "Manufacturing systems engineer": {
+        "focus": "process routing, capacity, layout, fixtures, assembly sequence and ramp-up of small engineer-to-order batches",
+        "may_decide": "propose process and layout alternatives and the evidence needed to compare them",
+        "may_not_decide": "release products, approve supplier contracts or sign off safety"},
+    "Quality engineer": {
+        "focus": "critical-to-quality characteristics, tolerances, measurement systems, inspection and qualification evidence",
+        "may_decide": "define verification methods, acceptance criteria to be agreed and inspection plans",
+        "may_not_decide": "approve commercial terms with suppliers or production volumes"},
+    "Supply-chain analyst": {
+        "focus": "make-or-buy, supplier selection and qualification, lead times, catalog modules and continuity of supply",
+        "may_decide": "shortlist suppliers and request quotations and qualification records",
+        "may_not_decide": "change technical specifications or accept quality deviations"},
+    "Safety and compliance engineer": {
+        "focus": "machine safety, food-contact materials, operator exposure, OT security and applicable standards",
+        "may_decide": "block release until hazards and compliance evidence are documented",
+        "may_not_decide": "approve production or certify compliance without documented evidence"},
+    "Plant manager": {
+        "focus": "trade-offs between cost, time, risk and capability, stage gates, resources and accountability",
+        "may_decide": "approve gates once the responsible roles provide the evidence",
+        "may_not_decide": "bypass evidence required by quality or safety"},
+}
+LENS = {"Product Transfer": "PT", "Technology Transfer": "TT", "Facility Design": "FD"}
+
+
+def _load(name):
+    return json.loads((DOCS / name).read_text(encoding="utf-8"))
+
+
+def bom_rows():
+    return _load("micromachine_bom.json")["rows"]
+
+
+def plan_excerpt(typology, repetition=1):
+    run_id = f"D_{typology}_{repetition:02d}"
+    rec = next(r for r in _load("runs_mm.json") if r["run_id"] == run_id)
+    return run_id, rec["final_response"]
+
+
+def ask(api_key, model, *, part, role, lens, question, history=(), seed=7, max_tokens=900):
+    """One grounded answer. `part` is a BOM row (English presentation copy)."""
+    rows = bom_rows()
+    bom_txt = "\n".join(f"- {r['name']} | qty {r['qty']} | {r['make_buy']} | {r['process']} | {r['material']}"
+                        + (f" | OPEN: {r['open_input']}" if r["open_input"] else "") for r in rows)
+    part_txt = json.dumps({k: part[k] for k in ["name", "module", "qty", "material", "make_buy", "process",
+                                                 "typology_role", "documented_tolerance", "open_input",
+                                                 "bbox_L_mm", "bbox_W_mm", "bbox_H_mm"]}, ensure_ascii=False)
+    run_id, plan = plan_excerpt(LENS[lens])
+    r = ROLES[role]
+    system = (
+        "You are the role-adaptive decision-support twin of a modular desktop CNC micro-machine, used for early "
+        "manufacturing-system planning with Life Cycle Engineering and Industry 5.0 I5S principles. "
+        f"The user acts as: {role}. Emphasize {r['focus']}. This role may {r['may_decide']}, but may not {r['may_not_decide']}.\n"
+        "Rules. Use only the SOURCES below. Tag every factual statement with its source: [BOM], [PART], [CASE] or "
+        f"[PLAN {run_id}]. If something is not in the sources, write [NOT DOCUMENTED], say which role or supplier "
+        "should provide it, and do not guess. Never invent dimensions, tolerances, prices, lead times, standards "
+        "compliance or test results. Recommendations are proposals for human review. Answer in the language of the "
+        "question, in at most 250 words, then two short closing lines: 'Decision boundary:' for this role and "
+        "'Evidence to request next:'.")
+    sources = (f"CASE\n{TEMPLATE['scenario']['case_data']}\n\nPART\n{part_txt}\n\nBOM\n{bom_txt}\n\n"
+               f"PLAN {run_id} (frozen run 2, workflow D, {lens})\n{plan}")
+    msgs = [{"role": "system", "content": system + "\n\nSOURCES\n" + sources}]
+    for q, a in list(history)[-3:]:
+        msgs += [{"role": "user", "content": q}, {"role": "assistant", "content": a}]
+    msgs.append({"role": "user", "content": question})
+    call = chat(api_key, model, msgs, seed=seed, max_tokens=max_tokens, temperature=0.2, top_p=1.0)
+    return {"answer": call["text"], "plan_source": run_id, "returned_model": call["returned_model"],
+            "finish_reason": call["finish_reason"], "latency_s": call["latency_s"], "usage": call["usage"],
+            "controller_code_sha256": CONTROLLER_HASH, "asked_at": call["requested_at"]}
